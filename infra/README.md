@@ -58,6 +58,7 @@ gh variable set OTEL_EXPORTER_OTLP_ENDPOINT --body "https://otlp-gateway-prod-<r
 |---|---|---|
 | `CLOUD_SQL_INSTANCE` | vazio | Nome da instância Cloud SQL (ex.: `ai-researcher-db`). Vazio = `DATABASE_URL` aponta pra um Postgres externo com pgvector — ex.: [Neon](https://neon.tech), plano grátis, que elimina o único custo fixo do projeto |
 | `CLOUD_RUN_MAX_INSTANCES` | `1` | Teto de instâncias do Cloud Run. Com 1, rate limit e budget de tokens (estado em memória) valem globalmente |
+| `CLOUD_RUN_SERVICE_ACCOUNT` | vazio | Service account de runtime dedicada (`roles/aiplatform.user` + `roles/secretmanager.secretAccessor`). Necessária em organizações criadas com `iam.automaticIamGrantsForDefaultServiceAccounts`, onde a conta padrão do Compute nasce sem permissão |
 | `TOKEN_BUDGET_DIARIO` | vazio | Teto diário de tokens de LLM; acima dele `/chat` responde 429 sem chamar a Vertex AI |
 
 Note que o caminho do provider usa o **número** do projeto (ex.: `123456789012`, um placeholder — o seu vai ser diferente), não o project id — são coisas diferentes; `gcloud projects describe <seu-project-id> --format="value(projectNumber)"` devolve o número.

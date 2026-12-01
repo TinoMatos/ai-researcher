@@ -81,6 +81,7 @@ jobs:
           CLOUD_SQL_INSTANCE: ${{ vars.CLOUD_SQL_INSTANCE }}
           MAX_INSTANCES: ${{ vars.CLOUD_RUN_MAX_INSTANCES || '1' }}
           TOKEN_BUDGET_DIARIO: ${{ vars.TOKEN_BUDGET_DIARIO }}
+          RUNTIME_SERVICE_ACCOUNT: ${{ vars.CLOUD_RUN_SERVICE_ACCOUNT }}
         run: |
           segredo_existe() {
             gcloud secrets describe "$1" --project="$PROJECT_ID" >/dev/null 2>&1
@@ -114,6 +115,13 @@ jobs:
           # Teto de instâncias: trava de custo e, com 1 instância, o rate limit e o budget de
           # tokens (estado em memória por processo) passam a valer globalmente.
           FLAGS="--max-instances=$MAX_INSTANCES"
+
+          # Service account de runtime dedicada (só aiplatform.user + secretAccessor). Sem ela, o
+          # Cloud Run usa a conta padrão do Compute — que em organizações novas nasce sem
+          # permissão nenhuma (iam.automaticIamGrantsForDefaultServiceAccounts).
+          if [ -n "$RUNTIME_SERVICE_ACCOUNT" ]; then
+            FLAGS="$FLAGS --service-account=$RUNTIME_SERVICE_ACCOUNT"
+          fi
 
           # Cloud SQL é opcional: DATABASE_URL pode apontar pra qualquer Postgres com pgvector
           # (ex.: Neon, plano grátis). Só anexa o socket do Cloud SQL quando a instância é

@@ -363,9 +363,12 @@ async function checarTracesLangfuse(): Promise<CheckResult> {
   const auth = Buffer.from(`${publicKey}:${secretKey}`).toString('base64');
   const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
+  // /api/public/traces (v3) foi removido do Langfuse Cloud em 2026-11-16 e passou a responder
+  // 410. O substituto é /api/public/v2/observations, paginado por cursor e sem contagem total —
+  // basta haver uma observação nas últimas 24h pra provar que o trace está chegando.
   try {
     const resposta = await fetch(
-      `${baseUrl.replace(/\/$/, '')}/api/public/traces?fromTimestamp=${desde}&limit=1`,
+      `${baseUrl.replace(/\/$/, '')}/api/public/v2/observations?fromStartTime=${desde}&limit=1`,
       { headers: { Authorization: `Basic ${auth}` } },
     );
 
@@ -378,15 +381,13 @@ async function checarTracesLangfuse(): Promise<CheckResult> {
       };
     }
 
-    const corpo = (await resposta.json()) as { meta: { totalItems: number } };
-    const ok = corpo.meta.totalItems > 0;
+    const corpo = (await resposta.json()) as { data: unknown[] };
+    const ok = corpo.data.length > 0;
     return {
       numero: 6,
       titulo: 'Traces no Langfuse',
       ok,
-      detalhe: ok
-        ? `${corpo.meta.totalItems} traces nas últimas 24h`
-        : 'nenhum trace nas últimas 24h',
+      detalhe: ok ? 'traces recebidos nas últimas 24h' : 'nenhum trace nas últimas 24h',
     };
   } catch (error) {
     return {
@@ -568,7 +569,8 @@ function checarReadme(): CheckResult {
   try {
     const caminho = fileURLToPath(new URL('../README.md', import.meta.url));
     const conteudo = readFileSync(caminho, 'utf-8');
-    const temArquitetura = /arquitetura/i.test(conteudo);
+    // README.md principal pode estar em inglês (README.pt-BR.md é a versão em português).
+    const temArquitetura = /arquitetura|architecture/i.test(conteudo);
     const temDiagrama = conteudo.includes('```mermaid');
     const ok = temArquitetura && temDiagrama;
 

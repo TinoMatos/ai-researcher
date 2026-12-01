@@ -52,6 +52,14 @@ gh variable set LANGFUSE_BASE_URL --body "https://cloud.langfuse.com"
 gh variable set OTEL_EXPORTER_OTLP_ENDPOINT --body "https://otlp-gateway-prod-<regiao>.grafana.net/otlp"
 ```
 
+**Banco e travas de custo.** Três variáveis de repositório opcionais:
+
+| Variável | Default | Efeito |
+|---|---|---|
+| `CLOUD_SQL_INSTANCE` | vazio | Nome da instância Cloud SQL (ex.: `ai-researcher-db`). Vazio = `DATABASE_URL` aponta pra um Postgres externo com pgvector — ex.: [Neon](https://neon.tech), plano grátis, que elimina o único custo fixo do projeto |
+| `CLOUD_RUN_MAX_INSTANCES` | `1` | Teto de instâncias do Cloud Run. Com 1, rate limit e budget de tokens (estado em memória) valem globalmente |
+| `TOKEN_BUDGET_DIARIO` | vazio | Teto diário de tokens de LLM; acima dele `/chat` responde 429 sem chamar a Vertex AI |
+
 Note que o caminho do provider usa o **número** do projeto (ex.: `123456789012`, um placeholder — o seu vai ser diferente), não o project id — são coisas diferentes; `gcloud projects describe <seu-project-id> --format="value(projectNumber)"` devolve o número.
 
 A aplicação em si (`packages/agent/src/llm.ts`, `embeddings.ts`) lê o projeto de `GOOGLE_CLOUD_PROJECT_ID` em runtime — não de `GOOGLE_CLOUD_PROJECT` (ambígua: pode já estar setada por outro projeto Gemini/AI Studio na sua máquina). `deploy.yml` injeta essa env var no Cloud Run automaticamente a partir de `GCP_PROJECT_ID`; localmente, exporte `GOOGLE_CLOUD_PROJECT_ID` no seu `~/.zshrc`, mesmo padrão de `SERPER_API_KEY`/`LANGFUSE_PUBLIC_KEY`. Os scripts `pnpm rollback`, `pnpm destroy` e `pnpm capstone:check` (item 8) também leem essa mesma variável.

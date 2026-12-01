@@ -78,6 +78,9 @@ jobs:
         env:
           LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://us.cloud.langfuse.com' }}
           OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          CLOUD_SQL_INSTANCE: ${{ vars.CLOUD_SQL_INSTANCE }}
+          MAX_INSTANCES: ${{ vars.CLOUD_RUN_MAX_INSTANCES || '1' }}
+          TOKEN_BUDGET_DIARIO: ${{ vars.TOKEN_BUDGET_DIARIO }}
         run: |
           segredo_existe() {
             gcloud secrets describe "$1" --project="$PROJECT_ID" >/dev/null 2>&1
@@ -85,6 +88,12 @@ jobs:
 
           SECRETS=("DATABASE_URL=database-url:latest" "SERPER_API_KEY=serper-api-key:latest")
           ENV_VARS=("GOOGLE_CLOUD_PROJECT_ID=$PROJECT_ID")
+
+          # Teto diário de tokens de LLM (packages/agent/src/observability/budget.ts): acima
+          # dele, /chat responde 429 sem chamar a Vertex AI. Sem a variável, não há teto.
+          if [ -n "$TOKEN_BUDGET_DIARIO" ]; then
+            ENV_VARS+=("TOKEN_BUDGET_DIARIO=$TOKEN_BUDGET_DIARIO")
+          fi
 
           if segredo_existe langfuse-public-key && segredo_existe langfuse-secret-key; then
             SECRETS+=("LANGFUSE_PUBLIC_KEY=langfuse-public-key:latest" "LANGFUSE_SECRET_KEY=langfuse-secret-key:latest")
@@ -102,9 +111,24 @@ jobs:
             echo "Grafana Cloud (OTLP): endpoint ou segredo ausente, métricas HTTP desligadas"
           fi
 
+          # Teto de instâncias: trava de custo e, com 1 instância, o rate limit e o budget de
+          # tokens (estado em memória por processo) passam a valer globalmente.
+          FLAGS="--max-instances=$MAX_INSTANCES"
+
+          # Cloud SQL é opcional: DATABASE_URL pode apontar pra qualquer Postgres com pgvector
+          # (ex.: Neon, plano grátis). Só anexa o socket do Cloud SQL quando a instância é
+          # informada em vars.CLOUD_SQL_INSTANCE (ex.: ai-researcher-db).
+          if [ -n "$CLOUD_SQL_INSTANCE" ]; then
+            FLAGS="$FLAGS --add-cloudsql-instances=$PROJECT_ID:$REGION:$CLOUD_SQL_INSTANCE"
+            echo "Banco: Cloud SQL ($CLOUD_SQL_INSTANCE)"
+          else
+            echo "Banco: Postgres externo via DATABASE_URL"
+          fi
+
           {
             echo "secrets<<EOF"; printf '%s\n' "${SECRETS[@]}"; echo "EOF"
             echo "env_vars<<EOF"; printf '%s\n' "${ENV_VARS[@]}"; echo "EOF"
+            echo "flags=$FLAGS"
           } >> "$GITHUB_OUTPUT"
 
       # gcloud rejeita --no-traffic ao CRIAR um serviço Cloud Run (só funciona em cima de uma
@@ -137,7 +161,7 @@ jobs:
           image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/api:${{ github.sha }}
           secrets: ${{ steps.runtime-config.outputs.secrets }}
           env_vars: ${{ steps.runtime-config.outputs.env_vars }}
-          flags: --add-cloudsql-instances=${{ env.PROJECT_ID }}:${{ env.REGION }}:ai-researcher-db
+          flags: ${{ steps.runtime-config.outputs.flags }}
           no_traffic: true
           tag: canary
 
@@ -156,7 +180,7 @@ jobs:
           image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/api:${{ github.sha }}
           secrets: ${{ steps.runtime-config.outputs.secrets }}
           env_vars: ${{ steps.runtime-config.outputs.env_vars }}
-          flags: --add-cloudsql-instances=${{ env.PROJECT_ID }}:${{ env.REGION }}:ai-researcher-db
+          flags: ${{ steps.runtime-config.outputs.flags }}
 
       - name: Healthcheck da revisão nova
         run: |

@@ -155,3 +155,6 @@ vite.config.ts.timestamp-*
 playwright-report/
 test-results/
 blob-report/
+
+# Artefatos do Playwright MCP (screenshots/snapshots de sessões com agente)
+.playwright-mcp/

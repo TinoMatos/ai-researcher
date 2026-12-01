@@ -11,7 +11,7 @@
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-Cloud%20Run%20%C2%B7%20Vertex%20AI-4285f4)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-<!-- SCREENSHOT -->
+![AI Researcher chat with citation panel and live pipeline](docs/images/chat-demo.png)
 
 > ⚠️ **It informs, it never recommends.** Securities advice is a regulated activity in Brazil (CVM). No answer suggests buying, selling or holding a position, and every answer cites its source and reporting date. This is enforced **in code** (`packages/agent/src/answer/format-resposta.ts`) and covered by a mandatory test, not only by a prompt instruction.
 
@@ -40,7 +40,7 @@ The corpus holds numbers only, so qualitative questions (news, guidance, market 
 | **Cost control** | Rate limiting and a daily token budget, each returning a typed 429 |
 | **Observability** | Langfuse traces with one generation per node (model, tokens, cost); Prometheus `/api/metrics` with exact LLM cost per node; RED dashboard and abuse alert in Grafana Cloud, provisioned from files |
 | **Delivery** | GitHub Actions → Cloud Run **canary** (0% traffic, healthcheck, then promote) + Firebase Hosting; keyless auth via Workload Identity Federation; one-command rollback |
-| **Quality gates** | 180 unit tests (Vitest), Playwright E2E in CI with a fully offline `DEMO=true` mode, and `pnpm capstone:check`, which audits a production URL from the outside |
+| **Quality gates** | 222 unit tests (Vitest), Playwright E2E in CI with a fully offline `DEMO=true` mode, and `pnpm capstone:check`, which audits a production URL from the outside |
 
 ## Architecture
 

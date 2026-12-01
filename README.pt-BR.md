@@ -4,7 +4,7 @@
 
 [English](README.md) · **Demo:** <!-- DEMO_URL -->_em breve_ · [Registro de engenharia](docs/decisoes-e-achados.md)
 
-<!-- SCREENSHOT -->
+![Chat do AI Researcher com painel de citação e pipeline em tempo real](docs/images/chat-demo.png)
 
 > ⚠️ **O sistema informa, nunca recomenda.** A consultoria de valores mobiliários é atividade regulada pela CVM — nenhuma resposta sugere compra, venda ou manutenção de posição. Toda resposta cita a fonte e a data-base do dado. Isso é garantido por código (`packages/agent/src/answer/format-resposta.ts`), não só por instrução de prompt.
 

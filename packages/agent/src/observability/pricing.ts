@@ -19,6 +19,9 @@ interface PrecoPorMilhao {
 const PRECOS: Record<string, PrecoPorMilhao> = {
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
   'gemini-3.6-flash': { input: 1.5, output: 7.5 },
+  // Alternativa ao 3.6 pra MODEL_ANSWER em projeto GCP que ainda não tem acesso a ele.
+  // Preço de lista conferido em dez/2026.
+  'gemini-3.5-flash': { input: 1.5, output: 9 },
   'gemini-embedding-001': { input: 0.15, output: 0 },
 };
 

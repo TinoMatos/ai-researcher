@@ -82,6 +82,8 @@ jobs:
           MAX_INSTANCES: ${{ vars.CLOUD_RUN_MAX_INSTANCES || '1' }}
           TOKEN_BUDGET_DIARIO: ${{ vars.TOKEN_BUDGET_DIARIO }}
           RUNTIME_SERVICE_ACCOUNT: ${{ vars.CLOUD_RUN_SERVICE_ACCOUNT }}
+          MODEL_GRADE: ${{ vars.MODEL_GRADE }}
+          MODEL_ANSWER: ${{ vars.MODEL_ANSWER }}
         run: |
           segredo_existe() {
             gcloud secrets describe "$1" --project="$PROJECT_ID" >/dev/null 2>&1
@@ -94,6 +96,16 @@ jobs:
           # dele, /chat responde 429 sem chamar a Vertex AI. Sem a variável, não há teto.
           if [ -n "$TOKEN_BUDGET_DIARIO" ]; then
             ENV_VARS+=("TOKEN_BUDGET_DIARIO=$TOKEN_BUDGET_DIARIO")
+          fi
+
+          # Modelo por papel (packages/agent/src/llm.ts). Sem a variável, vale o default do
+          # código. Útil quando um modelo GA ainda não foi liberado pra um projeto GCP novo
+          # (a Vertex AI responde 404 "project does not have access").
+          if [ -n "$MODEL_GRADE" ]; then
+            ENV_VARS+=("MODEL_GRADE=$MODEL_GRADE")
+          fi
+          if [ -n "$MODEL_ANSWER" ]; then
+            ENV_VARS+=("MODEL_ANSWER=$MODEL_ANSWER")
           fi
 
           if segredo_existe langfuse-public-key && segredo_existe langfuse-secret-key; then

@@ -100,7 +100,11 @@
     background: var(--cyan-tint);
   }
 
-  &--open {
+  // `&--open:hover` explícito: sem ele, `:hover` (0,2,0) vence `--open` (0,1,0) e, com o
+  // mouse ainda sobre a pílula logo após o clique, o fundo volta pro tint escuro enquanto o
+  // texto continua escuro — rótulo ilegível.
+  &--open,
+  &--open:hover {
     border-color: var(--cyan);
     background: var(--cyan);
     color: #04201f;

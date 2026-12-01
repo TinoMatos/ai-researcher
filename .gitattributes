@@ -1,0 +1,12 @@
+# Força LF em todo arquivo de texto, independente do core.autocrlf de quem clona.
+# Sem isso, um clone no Windows (autocrlf=true) recebe CRLF e o Prettier (endOfLine: lf)
+# reprova o repositório inteiro no `pnpm lint`.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
+
+# Fixture imita o CSV real da CVM (CRLF) — preservado byte a byte, sem normalizar.
+packages/corpus/src/collect/__fixtures__/*.csv -text

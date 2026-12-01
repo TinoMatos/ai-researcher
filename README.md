@@ -2,7 +2,7 @@
 
 **Corrective RAG agent that answers questions about Brazilian listed companies with cited, dated financial data, and never gives investment advice.**
 
-[Português](README.pt-BR.md) · **Live demo:** <!-- DEMO_URL -->_coming soon_ · [Engineering log](docs/decisoes-e-achados.md)
+[Português](README.pt-BR.md) · **Live demo:** [ai-researcher-tino.web.app](https://ai-researcher-tino.web.app) · [Engineering log](docs/decisoes-e-achados.md)
 
 ![CI](https://github.com/TinoMatos/ai-researcher/actions/workflows/deploy.yml/badge.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)

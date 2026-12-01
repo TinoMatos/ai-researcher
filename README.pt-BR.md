@@ -2,7 +2,7 @@
 
 **Agente de RAG corretivo que responde perguntas sobre empresas da B3 com dado financeiro citado e datado — e nunca recomenda investimento.**
 
-[English](README.md) · **Demo:** <!-- DEMO_URL -->_em breve_ · [Registro de engenharia](docs/decisoes-e-achados.md)
+[English](README.md) · **Demo:** [ai-researcher-tino.web.app](https://ai-researcher-tino.web.app) · [Registro de engenharia](docs/decisoes-e-achados.md)
 
 ![Chat do AI Researcher com painel de citação e pipeline em tempo real](docs/images/chat-demo.png)
 

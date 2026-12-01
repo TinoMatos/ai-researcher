@@ -40,6 +40,18 @@ gh variable set GCP_WIF_PROVIDER --body "projects/<numero-do-projeto>/locations/
 gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --body "github-actions-deployer@<seu-project-id>.iam.gserviceaccount.com"
 ```
 
+Sem `GCP_PROJECT_ID` configurada, o job `deploy` é pulado (não falha) — o job `test` roda normalmente em qualquer clone.
+
+**Observabilidade é opcional.** O workflow só injeta no Cloud Run os segredos de Langfuse (`langfuse-public-key`, `langfuse-secret-key`) e do Grafana Cloud (`otel-exporter-otlp-headers`) que existirem no Secret Manager; os obrigatórios são só `database-url` e `serper-api-key`. Duas variáveis de repositório opcionais apontam pra sua conta em cada serviço:
+
+```bash
+# Região da sua conta Langfuse (default: https://us.cloud.langfuse.com)
+gh variable set LANGFUSE_BASE_URL --body "https://cloud.langfuse.com"
+
+# Gateway OTLP da sua stack Grafana Cloud (só usado se o segredo otel-exporter-otlp-headers existir)
+gh variable set OTEL_EXPORTER_OTLP_ENDPOINT --body "https://otlp-gateway-prod-<regiao>.grafana.net/otlp"
+```
+
 Note que o caminho do provider usa o **número** do projeto (ex.: `123456789012`, um placeholder — o seu vai ser diferente), não o project id — são coisas diferentes; `gcloud projects describe <seu-project-id> --format="value(projectNumber)"` devolve o número.
 
 A aplicação em si (`packages/agent/src/llm.ts`, `embeddings.ts`) lê o projeto de `GOOGLE_CLOUD_PROJECT_ID` em runtime — não de `GOOGLE_CLOUD_PROJECT` (ambígua: pode já estar setada por outro projeto Gemini/AI Studio na sua máquina). `deploy.yml` injeta essa env var no Cloud Run automaticamente a partir de `GCP_PROJECT_ID`; localmente, exporte `GOOGLE_CLOUD_PROJECT_ID` no seu `~/.zshrc`, mesmo padrão de `SERPER_API_KEY`/`LANGFUSE_PUBLIC_KEY`. Os scripts `pnpm rollback`, `pnpm destroy` e `pnpm capstone:check` (item 8) também leem essa mesma variável.

@@ -36,7 +36,9 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Sem GCP_PROJECT_ID configurada (fork/clone que ainda não provisionou a própria conta
+    # GCP), o job é pulado em vez de falhar — o CI de quem só quer rodar os testes fica verde.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -67,6 +69,44 @@ jobs:
             .
           docker push ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/api:${{ github.sha }}
 
+      # Langfuse e Grafana Cloud são opcionais na aplicação (no-op sem credencial — ver
+      # packages/agent/src/observability/langfuse.ts e apps/api/src/observability/otel-metrics.ts).
+      # Só injeta no Cloud Run o segredo que de fato existe no Secret Manager: referenciar um
+      # segredo inexistente faz o deploy inteiro falhar. Banco e Serper continuam obrigatórios.
+      - name: Monta segredos e variáveis de ambiente do Cloud Run
+        id: runtime-config
+        env:
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://us.cloud.langfuse.com' }}
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+        run: |
+          segredo_existe() {
+            gcloud secrets describe "$1" --project="$PROJECT_ID" >/dev/null 2>&1
+          }
+
+          SECRETS=("DATABASE_URL=database-url:latest" "SERPER_API_KEY=serper-api-key:latest")
+          ENV_VARS=("GOOGLE_CLOUD_PROJECT_ID=$PROJECT_ID")
+
+          if segredo_existe langfuse-public-key && segredo_existe langfuse-secret-key; then
+            SECRETS+=("LANGFUSE_PUBLIC_KEY=langfuse-public-key:latest" "LANGFUSE_SECRET_KEY=langfuse-secret-key:latest")
+            ENV_VARS+=("LANGFUSE_BASE_URL=$LANGFUSE_BASE_URL")
+            echo "Langfuse: habilitado"
+          else
+            echo "Langfuse: segredos ausentes, trace desligado"
+          fi
+
+          if [ -n "$OTEL_EXPORTER_OTLP_ENDPOINT" ] && segredo_existe otel-exporter-otlp-headers; then
+            SECRETS+=("OTEL_EXPORTER_OTLP_HEADERS=otel-exporter-otlp-headers:latest")
+            ENV_VARS+=("OTEL_EXPORTER_OTLP_ENDPOINT=$OTEL_EXPORTER_OTLP_ENDPOINT")
+            echo "Grafana Cloud (OTLP): habilitado"
+          else
+            echo "Grafana Cloud (OTLP): endpoint ou segredo ausente, métricas HTTP desligadas"
+          fi
+
+          {
+            echo "secrets<<EOF"; printf '%s\n' "${SECRETS[@]}"; echo "EOF"
+            echo "env_vars<<EOF"; printf '%s\n' "${ENV_VARS[@]}"; echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       # gcloud rejeita --no-traffic ao CRIAR um serviço Cloud Run (só funciona em cima de uma
       # revisão já existente) — descoberto no H.5, reconstruindo o projeto do zero depois de
       # `pnpm destroy`. Sem revisão anterior servindo tráfego, também não faz sentido canary:
@@ -95,16 +135,8 @@ jobs:
           region: ${{ env.REGION }}
           project_id: ${{ env.PROJECT_ID }}
           image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/api:${{ github.sha }}
-          secrets: |-
-            DATABASE_URL=database-url:latest
-            LANGFUSE_PUBLIC_KEY=langfuse-public-key:latest
-            LANGFUSE_SECRET_KEY=langfuse-secret-key:latest
-            SERPER_API_KEY=serper-api-key:latest
-            OTEL_EXPORTER_OTLP_HEADERS=otel-exporter-otlp-headers:latest
-          env_vars: |-
-            GOOGLE_CLOUD_PROJECT_ID=${{ env.PROJECT_ID }}
-            LANGFUSE_BASE_URL=https://us.cloud.langfuse.com
-            OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-sa-east-1.grafana.net/otlp
+          secrets: ${{ steps.runtime-config.outputs.secrets }}
+          env_vars: ${{ steps.runtime-config.outputs.env_vars }}
           flags: --add-cloudsql-instances=${{ env.PROJECT_ID }}:${{ env.REGION }}:ai-researcher-db
           no_traffic: true
           tag: canary
@@ -122,16 +154,8 @@ jobs:
           region: ${{ env.REGION }}
           project_id: ${{ env.PROJECT_ID }}
           image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/api:${{ github.sha }}
-          secrets: |-
-            DATABASE_URL=database-url:latest
-            LANGFUSE_PUBLIC_KEY=langfuse-public-key:latest
-            LANGFUSE_SECRET_KEY=langfuse-secret-key:latest
-            SERPER_API_KEY=serper-api-key:latest
-            OTEL_EXPORTER_OTLP_HEADERS=otel-exporter-otlp-headers:latest
-          env_vars: |-
-            GOOGLE_CLOUD_PROJECT_ID=${{ env.PROJECT_ID }}
-            LANGFUSE_BASE_URL=https://us.cloud.langfuse.com
-            OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-sa-east-1.grafana.net/otlp
+          secrets: ${{ steps.runtime-config.outputs.secrets }}
+          env_vars: ${{ steps.runtime-config.outputs.env_vars }}
           flags: --add-cloudsql-instances=${{ env.PROJECT_ID }}:${{ env.REGION }}:ai-researcher-db
 
       - name: Healthcheck da revisão nova

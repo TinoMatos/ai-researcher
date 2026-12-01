@@ -1,9 +1,10 @@
 # AI Researcher
 
-Chatbot consultor de investimentos, construído ponta a ponta em vídeo como Capstone da Pós-Graduação em Engenharia AI-Native da UNIPDS.
+**Agente de RAG corretivo que responde perguntas sobre empresas da B3 com dado financeiro citado e datado — e nunca recomenda investimento.**
 
-**Demo:** https://ai-researcher-capstone.web.app
-**API:** https://ai-researcher-api-flm3vfx7qq-uc.a.run.app/api/health
+[English](README.md) · **Demo:** <!-- DEMO_URL -->_em breve_ · [Registro de engenharia](docs/decisoes-e-achados.md)
+
+<!-- SCREENSHOT -->
 
 > ⚠️ **O sistema informa, nunca recomenda.** A consultoria de valores mobiliários é atividade regulada pela CVM — nenhuma resposta sugere compra, venda ou manutenção de posição. Toda resposta cita a fonte e a data-base do dado. Isso é garantido por código (`packages/agent/src/answer/format-resposta.ts`), não só por instrução de prompt.
 
@@ -145,8 +146,9 @@ Regra de dependência: `apps/*` importa `packages/*`; `packages/*` nunca importa
 - [`docs/hero-project-plano.md`](docs/hero-project-plano.md) — ementa, arquitetura completa, checklist de produção
 - [`docs/hero-project-tarefas.md`](docs/hero-project-tarefas.md) — quebra de tarefas por bloco, em ordem de dependência
 - [`infra/README.md`](infra/README.md) — provisionamento da fundação GCP, valores e decisões
-- [`.claude/CLAUDE.md`](.claude/CLAUDE.md) — estado atual do repositório, achados e decisões de cada bloco
+- [`docs/decisoes-e-achados.md`](docs/decisoes-e-achados.md) — registro bloco a bloco das decisões e dos bugs encontrados em produção
+- [`.claude/`](.claude/) — `CLAUDE.md` e skills do projeto usadas no desenvolvimento AI-native com Claude Code
 
-## Sobre o curso
+## Créditos
 
-Este repositório é material didático da Pós-Graduação em Engenharia AI-Native da UNIPDS — lido linha a linha e explicado em vídeo. O histórico de commits também é conteúdo de aula: cada fase conta a história na ordem em que foi ensinada.
+Este projeto é a implementação de referência do **módulo Capstone da Pós-Graduação em Engenharia AI-Native da UniPDS**, de autoria original de Alvaro Camillo Neto (o histórico de commits completo foi preservado). Eu fiz o deploy e opero o projeto na minha própria conta Google Cloud como meu capstone, e mantenho este fork. Licença [MIT](LICENSE).
